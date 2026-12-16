@@ -158,9 +158,15 @@ pipeline {
         }
         success {
             echo "Pipeline réussi : ${IMAGE_NAME}:${IMAGE_TAG}"
+            mail to: "${env.NOTIFY_EMAIL}",
+                 subject: "SUCCÈS : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le pipeline est vert.\nImage : ${env.IMAGE_NAME}:${env.IMAGE_TAG}\nDétails : ${env.BUILD_URL}"
         }
         failure {
             echo "Pipeline en échec, voir les logs du stage en rouge."
+            mail to: "${env.NOTIFY_EMAIL}",
+                 subject: "ÉCHEC : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le pipeline a échoué.\nDétails : ${env.BUILD_URL}"
         }
     }
 }
