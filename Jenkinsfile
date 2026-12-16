@@ -24,7 +24,7 @@ pipeline {
             }
         }
 
-        stage('Install & Lint') {
+        stage('Install') {
             agent {
                 docker {
                     image 'node:22-alpine'
@@ -34,27 +34,42 @@ pipeline {
             }
             steps {
                 sh 'npm ci'
-                sh 'npm run lint'
             }
         }
 
-        stage('Tests') {
-            agent {
-                docker {
-                    image 'node:22-alpine'
-                    reuseNode true
-                    args '-e npm_config_cache=/tmp/.npm'
+        stage('Lint et Tests') {
+            parallel {
+                stage('Lint') {
+                    agent {
+                        docker {
+                            image 'node:22-alpine'
+                            reuseNode true
+                            args '-e npm_config_cache=/tmp/.npm'
+                        }
+                    }
+                    steps {
+                        sh 'npm run lint'
+                    }
                 }
-            }
-            environment {
-                JEST_JUNIT_OUTPUT_DIR = 'reports'
-            }
-            steps {
-                sh 'npx jest --ci --coverage --reporters=default --reporters=jest-junit'
-            }
-            post {
-                always {
-                    junit allowEmptyResults: true, testResults: 'reports/junit.xml'
+                stage('Tests') {
+                    agent {
+                        docker {
+                            image 'node:22-alpine'
+                            reuseNode true
+                            args '-e npm_config_cache=/tmp/.npm'
+                        }
+                    }
+                    environment {
+                        JEST_JUNIT_OUTPUT_DIR = 'reports'
+                    }
+                    steps {
+                        sh 'npx jest --ci --coverage --reporters=default --reporters=jest-junit'
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'reports/junit.xml'
+                        }
+                    }
                 }
             }
         }
